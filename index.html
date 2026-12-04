@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Comic Video Generator</title>
+<link rel="stylesheet" href="/fonts.css" />
+<style>
+  :root {
+    --bg: #0a1017;
+    --panel: #111a24;
+    --panel-2: #162230;
+    --border: #243447;
+    --green: #00b856;
+    --blue: #008cd6;
+    --yellow: #ffd400;
+    --text: #f3f7fb;
+    --muted: #93a7be;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 12% 0%, rgba(0,184,86,0.14), transparent 36%),
+                radial-gradient(circle at 88% 4%, rgba(0,140,214,0.16), transparent 40%),
+                var(--bg);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', 'Montserrat', system-ui, sans-serif;
+    min-height: 100vh;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 28px;
+    background: rgba(14, 22, 32, 0.92);
+    border-bottom: 2px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    backdrop-filter: blur(10px);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-badge {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--green) 0% 50%, var(--blue) 50% 100%);
+    border: 3px solid #111317; box-shadow: 4px 4px 0 #111317;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bangers', sans-serif; font-size: 22px; color: #fff; letter-spacing: 1px;
+  }
+  .brand-title { font-family: 'Bangers', sans-serif; font-size: 28px; letter-spacing: 2px; line-height: 1.0; }
+  .brand-title span.g { color: #00d968; }
+  .brand-title span.b { color: #36c2ff; }
+  .fm-ribbon { display: flex; height: 8px; width: 140px; border-radius: 99px; overflow: hidden; border: 2px solid #000; }
+  .fm-ribbon .g { flex: 1; background: var(--green); }
+  .fm-ribbon .w { width: 12px; background: #fff; }
+  .fm-ribbon .b { flex: 1; background: var(--blue); }
+
+  .studio {
+    max-width: 1480px; margin: 0 auto; padding: 20px 24px 44px;
+    display: grid; grid-template-columns: 450px 1fr; gap: 22px; align-items: start;
+  }
+  @media (max-width: 1080px) { .studio { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1.5px solid var(--border);
+    border-radius: 16px; padding: 18px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28); margin-bottom: 16px;
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .card-title { font-size: 14px; font-weight: 800; letter-spacing: 0.4px; }
+  .pill {
+    font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+    background: rgba(0, 184, 86, 0.16); color: #4ef095; border: 1px solid rgba(0, 184, 86, 0.35);
+  }
+
+  .dropzone {
+    border: 2px dashed #34506d; border-radius: 14px; padding: 22px 16px;
+    text-align: center; background: rgba(22, 34, 48, 0.65); cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .dropzone:hover, .dropzone.dragover { border-color: var(--green); background: rgba(0, 184, 86, 0.10); }
+  .dropzone-icon { font-size: 28px; margin-bottom: 4px; }
+  .dropzone strong { display: block; font-size: 14px; }
+
+  .thumb-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    margin-top: 12px; max-height: 240px; overflow-y: auto; padding-right: 4px;
+  }
+  .thumb-item {
+    position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden;
+    border: 2px solid var(--border); background: #0d131a;
+  }
+  .thumb-item img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb-idx {
+    position: absolute; left: 4px; top: 4px; background: rgba(0,0,0,0.75);
+    color: var(--yellow); font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+  }
+  .thumb-actions {
+    position: absolute; inset: auto 0 0 0; display: flex; justify-content: space-between;
+    padding: 3px; background: linear-gradient(transparent, rgba(0,0,0,0.85));
+  }
+  .thumb-btn {
+    border: none; background: rgba(255,255,255,0.18); color: #fff;
+    font-size: 11px; font-weight: 800; width: 22px; height: 20px; border-radius: 5px; cursor: pointer;
+  }
+  .thumb-btn:hover { background: var(--blue); }
+  .thumb-btn.del:hover { background: #e53935; }
+
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  input[type="text"], select {
+    width: 100%; background: var(--panel-2); border: 1.5px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 9px 11px;
+    font-family: inherit; font-size: 13px; font-weight: 600; outline: none;
+  }
+  input[type="text"]:focus, select:focus { border-color: var(--blue); }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+  .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; align-items: end; }
+
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 11px; background: var(--panel-2); border-radius: 10px;
+    border: 1px solid var(--border); margin-bottom: 8px; font-size: 13px; font-weight: 700;
+  }
+  .toggle-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--green); cursor: pointer; }
+
+  .btn {
+    border: none; border-radius: 11px; padding: 11px 16px;
+    font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform 0.12s ease, opacity 0.15s ease; text-decoration: none;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+  .btn-primary {
+    width: 100%; background: linear-gradient(135deg, var(--green), var(--blue)); color: #fff;
+    border: 3px solid #0b0e12; box-shadow: 4px 4px 0 #0b0e12; font-size: 14px; padding: 13px 20px;
+  }
+  .btn-yellow { background: var(--yellow); color: #111317; border: 3px solid #0b0e12; box-shadow: 4px 4px 0 #0b0e12; }
+  .btn-danger { background: #d83a3a; color: #fff; border: 2px solid #0b0e12; }
+  .btn-ghost { background: var(--panel-2); color: var(--text); border: 1.5px solid var(--border); padding: 7px 12px; font-size: 12px; }
+  .btn-ghost:hover { border-color: var(--blue); }
+
+  .stage-wrap {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; background: #06090e;
+    border-radius: 14px; overflow: hidden; border: 3px solid #111317;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  }
+  .stage-wrap canvas, .stage-wrap video {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  }
+  .stage-placeholder {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background:
+      radial-gradient(rgba(255,255,255,0.06) 1.5px, transparent 1.8px),
+      radial-gradient(circle at 50% 45%, rgba(0,184,86,0.18), rgba(0,140,214,0.15) 55%, #070b11 100%);
+    background-size: 18px 18px, 100% 100%;
+  }
+  .stage-emblem {
+    width: 78px; height: 78px; border-radius: 50%;
+    background: rgba(17, 26, 36, 0.82); border: 3px solid rgba(255, 255, 255, 0.16);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; color: rgba(255, 255, 255, 0.55);
+  }
+
+  .transport {
+    margin-top: 12px; background: var(--panel-2); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 10px 14px; display: flex; align-items: center; gap: 12px;
+  }
+  .transport input[type="range"] { flex: 1; accent-color: var(--green); cursor: pointer; }
+  .timecode { font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 800; color: var(--yellow); min-width: 96px; text-align: right; }
+  .jump-row { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+
+  .progress-box {
+    margin-top: 14px; background: var(--panel-2); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 12px 15px; display: none;
+  }
+  .progress-box.show { display: block; }
+  .prog-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+  .prog-track { height: 11px; border-radius: 99px; background: #0b121b; overflow: hidden; border: 1px solid #283a4f; }
+  .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--green), var(--yellow), var(--blue)); transition: width 0.2s ease; }
+
+  .export-bar { margin-top: 14px; display: grid; grid-template-columns: 190px 1fr auto; gap: 10px; align-items: center; }
+  @media (max-width: 640px) { .export-bar { grid-template-columns: 1fr; } }
+
+  .hidden { display: none !important; }
+  .toast {
+    position: fixed; right: 22px; bottom: 22px; background: #16283a; border: 2px solid var(--green);
+    color: #fff; padding: 11px 16px; border-radius: 12px; font-size: 13px; font-weight: 700;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45); z-index: 100; display: none;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-badge">FM</div>
+    <div class="brand-title"><span class="g">COMIC</span> <span class="b">VIDEO</span> GENERATOR</div>
+  </div>
+  <div class="fm-ribbon"><div class="g"></div><div class="w"></div><div class="b"></div></div>
+</header>
+
+<main class="studio">
+  <section>
+    <!-- Upload Photos -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Foto</div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="pill" id="photo-count-pill">0 foto</span>
+          <button class="btn btn-ghost hidden" id="btn-clear-photos" style="padding:4px 10px;">Hapus</button>
+        </div>
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <div class="dropzone-icon">📸</div>
+        <strong>Upload Foto</strong>
+        <input type="file" id="photo-input" multiple accept="image/*" class="hidden" />
+      </div>
+
+      <div class="thumb-grid" id="thumb-grid"></div>
+    </div>
+
+    <!-- Title & Subtitle -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Judul &amp; Sub-Title</div>
+        <button class="btn btn-ghost hidden" id="btn-apply-text">Update</button>
+      </div>
+      <div class="row-3">
+        <div class="field">
+          <label>Baris 1</label>
+          <input type="text" id="t-l1" value="THE FUTURE OF" />
+        </div>
+        <div class="field">
+          <label>Brand</label>
+          <input type="text" id="t-l2" value="FAMILYMART" />
+        </div>
+        <div class="field">
+          <label>Banner</label>
+          <input type="text" id="t-l3" value="INDONESIA" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Sub-Title 1</label>
+        <input type="text" id="sub-l1" value="“Kita tidak hanya menjual produk, kita membangun pengalaman." />
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label>Sub-Title 2</label>
+        <input type="text" id="sub-l2" value="Kita tidak hanya bekerja untuk gaji, kita bekerja untuk kebanggaan.”" />
+      </div>
+    </div>
+
+    <!-- Music & Duration -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Musik &amp; Durasi</div>
+      </div>
+
+      <div class="field">
+        <label>Lagu</label>
+        <select id="music-preset">
+          <option value="tears_of_joy" selected>Tears of Joy (Graduation)</option>
+          <option value="jingels">Jingles FamilyMart</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Upload Lagu</label>
+        <input type="file" id="custom-audio" accept="audio/*" style="font-size:12px; color:var(--muted);" />
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label>Video Utama</label>
+          <select id="main-dur">
+            <option value="45">45 detik</option>
+            <option value="60" selected>60 detik</option>
+            <option value="75">75 detik</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Closing Debriefing</label>
+          <select id="close-dur">
+            <option value="0">0 detik</option>
+            <option value="30">30 detik</option>
+            <option value="60" selected>60 detik</option>
+            <option value="90">90 detik</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Volume Closing</label>
+        <select id="duck-db">
+          <option value="-3.3" selected>Lembut (-3.3 dB)</option>
+          <option value="-6.5">Pelan (-6.5 dB)</option>
+          <option value="0">Normal (0 dB)</option>
+        </select>
+      </div>
+
+      <label class="toggle-row">
+        <span>Poles Foto HD</span>
+        <input type="checkbox" id="opt-hd" checked />
+      </label>
+      <label class="toggle-row" style="margin-bottom:14px;">
+        <span>Parallax</span>
+        <input type="checkbox" id="opt-parallax" checked />
+      </label>
+
+      <button class="btn btn-primary" id="btn-prepare">Buat Preview</button>
+    </div>
+  </section>
+
+  <!-- Preview & Export -->
+  <section>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Preview</div>
+        <span class="pill hidden" id="bpm-pill"></span>
+      </div>
+
+      <div class="stage-wrap">
+        <div class="stage-placeholder" id="stage-placeholder">
+          <div class="stage-emblem">▶</div>
+        </div>
+        <canvas id="stage-canvas" class="hidden" width="1920" height="1080"></canvas>
+        <video id="final-video" class="hidden" controls playsinline></video>
+      </div>
+
+      <div class="transport hidden" id="preview-transport">
+        <button class="btn btn-yellow" id="btn-play" style="padding:8px 16px; font-size:13px;">▶ Play</button>
+        <input type="range" id="scrubber" min="0" max="120" step="0.033" value="0" />
+        <div class="timecode" id="timecode">00:00 / 02:00</div>
+      </div>
+
+      <div class="jump-row hidden" id="jump-row">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-ghost" id="jmp-intro">Intro</button>
+          <button class="btn btn-ghost" id="jmp-body">Utama</button>
+          <button class="btn btn-ghost" id="jmp-wall">Wall</button>
+          <button class="btn btn-ghost" id="jmp-close">Closing</button>
+        </div>
+        <button class="btn btn-ghost hidden" id="btn-switch-preview">Live Preview</button>
+      </div>
+
+      <div class="progress-box" id="progress-box">
+        <div class="prog-top">
+          <span id="prog-msg">Memproses...</span>
+          <span id="prog-pct" style="color:var(--yellow);">0%</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+        <div id="prog-sub" style="margin-top:6px; font-size:12px; color:var(--muted);"></div>
+      </div>
+
+      <div class="export-bar hidden" id="export-bar">
+        <select id="export-quality">
+          <option value="high" selected>Full HD (10 Mbps)</option>
+          <option value="compact">Ringan (~25 MB)</option>
+        </select>
+        <button class="btn btn-yellow" id="btn-render" style="width:100%; padding:13px 18px; font-size:14px;">
+          Export MP4
+        </button>
+        <button class="btn btn-danger hidden" id="btn-cancel" style="padding:13px 14px;">Batal</button>
+      </div>
+
+      <div id="download-box" class="hidden" style="margin-top:14px; padding:12px 16px; border-radius:12px; background:rgba(0,184,86,0.14); border:2px solid var(--green); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <div id="download-info" style="font-weight:700; font-size:13px; color:#8ff5ba;"></div>
+        <a id="btn-download" class="btn btn-yellow" download>⬇ Download MP4</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<audio id="preview-audio" preload="auto"></audio>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { prepareAudioTrack } from "/js/audio-engine.js";
+import { processUploadedPhoto, buildStoryboard, ComicCanvasRenderer } from "/js/comic-renderer.js";
+import { exportVideoFile } from "/js/mp4-exporter.js";
+
+const $ = id => document.getElementById(id);
+
+let uploadedFiles = []; // { file, url, sigKey }
+let renderer = null;
+let preparedAudio = null; // { audioBuffer, audioUrl, beat }
+let lastVideoUrl = null;
+let isPlaying = false;
+let rafId = null;
+let renderAbort = null;
+
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = "none"; }, 3000);
+}
+
+function fmtTime(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  return `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+}
+
+function setProgress(pct, msg, sub = "") {
+  $("progress-box").classList.add("show");
+  $("prog-fill").style.width = `${pct}%`;
+  $("prog-pct").textContent = `${pct}%`;
+  $("prog-msg").textContent = msg;
+  $("prog-sub").textContent = sub;
+}
+
+// ================= UPLOAD & REORDER =================
+function renderThumbs() {
+  const grid = $("thumb-grid");
+  grid.innerHTML = "";
+  $("photo-count-pill").textContent = `${uploadedFiles.length} foto`;
+  $("btn-clear-photos").classList.toggle("hidden", uploadedFiles.length === 0);
+
+  uploadedFiles.forEach((item, idx) => {
+    const div = document.createElement("div");
+    div.className = "thumb-item";
+    div.innerHTML = `
+      <img src="${item.url}" alt="Foto ${idx + 1}" />
+      <span class="thumb-idx">#${idx + 1}</span>
+      <div class="thumb-actions">
+        <button class="thumb-btn" data-act="left" data-i="${idx}">◀</button>
+        <button class="thumb-btn" data-act="right" data-i="${idx}">▶</button>
+        <button class="thumb-btn del" data-act="del" data-i="${idx}">×</button>
+      </div>
+    `;
+    grid.appendChild(div);
+  });
+}
+
+$("thumb-grid").addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  const idx = parseInt(btn.dataset.i, 10);
+  const act = btn.dataset.act;
+  if (act === "del") {
+    URL.revokeObjectURL(uploadedFiles[idx].url);
+    uploadedFiles.splice(idx, 1);
+  } else if (act === "left" && idx > 0) {
+    [uploadedFiles[idx - 1], uploadedFiles[idx]] = [uploadedFiles[idx], uploadedFiles[idx - 1]];
+  } else if (act === "right" && idx < uploadedFiles.length - 1) {
+    [uploadedFiles[idx + 1], uploadedFiles[idx]] = [uploadedFiles[idx], uploadedFiles[idx + 1]];
+  }
+  renderThumbs();
+});
+
+async function addFiles(fileList) {
+  const imgs = Array.from(fileList).filter(f => f.type.startsWith("image/"));
+  if (!imgs.length) return;
+  const seen = new Set(uploadedFiles.map(x => x.sigKey));
+  for (const file of imgs) {
+    // Fast duplicate check by size + first 2KB slice
+    const head = new Uint8Array(await file.slice(0, 2048).arrayBuffer());
+    let h = file.size;
+    for (let i = 0; i < head.length; i += 17) h = ((h << 5) - h + head[i]) | 0;
+    const key = `${file.size}_${h}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    uploadedFiles.push({ file, url: URL.createObjectURL(file), sigKey: key });
+  }
+  renderThumbs();
+}
+
+const dz = $("dropzone");
+dz.addEventListener("click", () => $("photo-input").click());
+$("photo-input").addEventListener("change", e => { addFiles(e.target.files); e.target.value = ""; });
+dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+dz.addEventListener("drop", e => { e.preventDefault(); dz.classList.remove("dragover"); addFiles(e.dataTransfer.files); });
+
+$("btn-clear-photos").addEventListener("click", () => {
+  uploadedFiles.forEach(x => URL.revokeObjectURL(x.url));
+  uploadedFiles = [];
+  renderThumbs();
+});
+
+// ================= LIVE PREVIEW PLAYBACK =================
+function stopPlayback() {
+  isPlaying = false;
+  cancelAnimationFrame(rafId);
+  $("preview-audio").pause();
+  $("btn-play").textContent = "▶ Play";
+}
+
+function renderAtTime(t) {
+  if (!renderer) return;
+  const dur = renderer.plan.total_duration;
+  const tc = Math.max(0, Math.min(dur, t));
+  const f = Math.min(Math.round(tc * 30), Math.round(dur * 30) - 1);
+  renderer.renderFrame(f);
+  $("scrubber").value = tc;
+  $("timecode").textContent = `${fmtTime(tc)} / ${fmtTime(dur)}`;
+}
+
+function showCanvasPreview() {
+  $("stage-placeholder").classList.add("hidden");
+  $("final-video").pause();
+  $("final-video").classList.add("hidden");
+  $("stage-canvas").classList.remove("hidden");
+  $("preview-transport").classList.remove("hidden");
+  $("btn-switch-preview").classList.add("hidden");
+}
+
+function startPlayLoop() {
+  const aud = $("preview-audio");
+  function tick() {
+    if (!isPlaying) return;
+    const t = aud.currentTime;
+    renderAtTime(t);
+    if (renderer && t >= renderer.plan.total_duration - 0.05) {
+      stopPlayback();
+      return;
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+  rafId = requestAnimationFrame(tick);
+}
+
+$("btn-play").addEventListener("click", () => {
+  if (!renderer) return;
+  const aud = $("preview-audio");
+  if (isPlaying) {
+    stopPlayback();
+  } else {
+    if (aud.currentTime >= renderer.plan.total_duration - 0.2) aud.currentTime = 0;
+    aud.play();
+    isPlaying = true;
+    $("btn-play").textContent = "⏸ Pause";
+    startPlayLoop();
+  }
+});
+
+$("scrubber").addEventListener("input", e => {
+  const t = parseFloat(e.target.value);
+  $("preview-audio").currentTime = t;
+  renderAtTime(t);
+});
+
+function jumpTo(t) {
+  if (!renderer) return;
+  showCanvasPreview();
+  $("preview-audio").currentTime = t;
+  renderAtTime(t);
+}
+$("jmp-intro").addEventListener("click", () => jumpTo(4.5));
+$("jmp-body").addEventListener("click", () => jumpTo((renderer?.plan.scenes[0]?.t_start || 8.0) + 0.8));
+$("jmp-wall").addEventListener("click", () => jumpTo((renderer?.plan.wall_start || 51.0) + 1.0));
+$("jmp-close").addEventListener("click", () => jumpTo((renderer?.plan.closing_start || 59.0) + 2.5));
+$("btn-switch-preview").addEventListener("click", showCanvasPreview);
+
+// ================= PREPARE PHOTOS + AUDIO + STORYBOARD =================
+function collectConfig() {
+  const closeDur = parseInt($("close-dur").value, 10);
+  return {
+    title_line1: $("t-l1").value,
+    title_line2: $("t-l2").value,
+    title_line3: $("t-l3").value,
+    subtitle_line1: $("sub-l1").value,
+    subtitle_line2: $("sub-l2").value,
+    music_preset: $("music-preset").value,
+    main_duration: parseInt($("main-dur").value, 10),
+    closing_duration: closeDur,
+    has_closing_title: closeDur > 0,
+    duck_db: parseFloat($("duck-db").value),
+    enable_hd: $("opt-hd").checked,
+    enable_parallax: $("opt-parallax").checked,
+  };
+}
+
+$("btn-prepare").addEventListener("click", async () => {
+  if (uploadedFiles.length === 0) {
+    toast("Upload foto terlebih dahulu.");
+    return;
+  }
+  stopPlayback();
+  $("download-box").classList.add("hidden");
+  $("btn-prepare").disabled = true;
+  $("btn-render").disabled = true;
+
+  try {
+    await document.fonts.ready;
+    const cfg = collectConfig();
+    const processed = [];
+    const total = uploadedFiles.length;
+
+    for (let i = 0; i < total; i++) {
+      const pct = Math.round(5 + (i / total) * 55);
+      setProgress(pct, `Memproses foto ${i + 1}/${total}...`);
+      await new Promise(r => setTimeout(r, 0));
+      const p = await processUploadedPhoto(uploadedFiles[i].file, cfg.enable_hd);
+      processed.push(p);
+    }
+
+    setProgress(70, "Menganalisis beat musik...");
+    await new Promise(r => setTimeout(r, 0));
+    if (preparedAudio?.audioUrl) URL.revokeObjectURL(preparedAudio.audioUrl);
+    preparedAudio = await prepareAudioTrack({
+      presetId: cfg.music_preset,
+      customAudioFile: $("custom-audio").files[0] || null,
+      mainDuration: cfg.main_duration,
+      closingDuration: cfg.closing_duration,
+      hasClosingTitle: cfg.has_closing_title,
+      duckDb: cfg.duck_db,
+      fps: 30,
+    });
+
+    setProgress(92, "Menyusun storyboard...");
+    const plan = buildStoryboard(processed, preparedAudio.beat, cfg);
+    renderer = new ComicCanvasRenderer($("stage-canvas"), plan);
+
+    $("preview-audio").src = preparedAudio.audioUrl;
+    $("scrubber").max = plan.total_duration;
+    $("bpm-pill").textContent = `${plan.beat.bpm.toFixed(1)} BPM • ${plan.scenes.length} Scene`;
+    $("bpm-pill").classList.remove("hidden");
+    $("jmp-close").classList.toggle("hidden", !plan.has_closing_title);
+    $("jump-row").classList.remove("hidden");
+    $("export-bar").classList.remove("hidden");
+    $("btn-apply-text").classList.remove("hidden");
+
+    showCanvasPreview();
+    renderAtTime(4.5);
+    setProgress(100, `Siap • ${total} foto • ${plan.beat.bpm.toFixed(1)} BPM • ${Math.round(plan.total_duration)} detik`);
+  } catch (err) {
+    console.error(err);
+    toast("Error: " + err.message);
+  } finally {
+    $("btn-prepare").disabled = false;
+    $("btn-render").disabled = false;
+  }
+});
+
+$("btn-apply-text").addEventListener("click", () => {
+  if (!renderer) return;
+  renderer.updateText(collectConfig());
+  renderAtTime(parseFloat($("scrubber").value) || 4.5);
+});
+
+// ================= EXPORT FULL HD MP4 IN BROWSER =================
+$("btn-render").addEventListener("click", async () => {
+  if (!renderer || !preparedAudio) return;
+  stopPlayback();
+  $("btn-render").disabled = true;
+  $("btn-prepare").disabled = true;
+  $("btn-cancel").classList.remove("hidden");
+  $("download-box").classList.add("hidden");
+  renderAbort = new AbortController();
+
+  try {
+    const quality = $("export-quality").value;
+    const { blob, ext } = await exportVideoFile(
+      renderer,
+      preparedAudio.audioBuffer,
+      quality,
+      (pct, msg, eta) => setProgress(pct, msg, eta > 0 ? `Sisa ~${fmtTime(eta)}` : ""),
+      renderAbort.signal
+    );
+
+    if (lastVideoUrl) URL.revokeObjectURL(lastVideoUrl);
+    lastVideoUrl = URL.createObjectURL(blob);
+
+    const slug = `${$("t-l1").value}_${$("t-l2").value}_${$("t-l3").value}`.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") || "COMIC_VIDEO";
+    const fname = `${slug}.${ext}`;
+    const sizeMb = (blob.size / (1024 * 1024)).toFixed(2);
+
+    $("download-info").textContent = `${fname} (${sizeMb} MB)`;
+    $("btn-download").href = lastVideoUrl;
+    $("btn-download").setAttribute("download", fname);
+    $("download-box").classList.remove("hidden");
+
+    // Show finished video in player
+    $("stage-canvas").classList.add("hidden");
+    $("preview-transport").classList.add("hidden");
+    $("btn-switch-preview").classList.remove("hidden");
+    const vid = $("final-video");
+    vid.src = lastVideoUrl;
+    vid.classList.remove("hidden");
+    setProgress(100, `Selesai (${sizeMb} MB)`);
+  } catch (err) {
+    if (err.message === "Dibatalkan") {
+      setProgress(0, "Dibatalkan");
+    } else {
+      console.error(err);
+      toast("Export gagal: " + err.message);
+    }
+  } finally {
+    $("btn-render").disabled = false;
+    $("btn-prepare").disabled = false;
+    $("btn-cancel").classList.add("hidden");
+    renderAbort = null;
+  }
+});
+
+$("btn-cancel").addEventListener("click", () => {
+  if (renderAbort) renderAbort.abort();
+});
+</script>
+</body>
+</html>

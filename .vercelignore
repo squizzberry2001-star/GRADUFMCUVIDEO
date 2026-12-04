@@ -1,0 +1,12 @@
+.venv
+__pycache__
+local_server
+static
+jobs
+outputs
+*.mp4
+*.wav
+*.py
+pyproject.toml
+uv.lock
+START_WEB_GENERATOR.bat
