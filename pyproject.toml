@@ -1,0 +1,17 @@
+[project]
+name = "comic-video-generator"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.165.1",
+    "imageio-ffmpeg>=0.8.2",
+    "numpy>=2.5.5",
+    "onnxruntime>=1.32.0",
+    "opencv-python-headless>=5.1.0.95",
+    "pillow>=13.0.0",
+    "playwright>=1.65.3",
+    "python-multipart>=0.0.34",
+    "rembg>=2.0.88",
+    "scipy>=1.18.1",
+    "uvicorn>=0.55.0",
+]

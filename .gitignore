@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+jobs/
+outputs/
+*.mp4
+*.wav
+.DS_Store
+Thumbs.db

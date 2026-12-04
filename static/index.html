@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Comic Video Generator</title>
+<link rel="stylesheet" href="/static/fonts.css" />
+<style>
+  :root {
+    --bg: #0a1017;
+    --panel: #111a24;
+    --panel-2: #162230;
+    --border: #243447;
+    --ink: #0c0f14;
+    --green: #00b856;
+    --blue: #008cd6;
+    --yellow: #ffd400;
+    --text: #f3f7fb;
+    --muted: #93a7be;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 12% 0%, rgba(0,184,86,0.14), transparent 36%),
+                radial-gradient(circle at 88% 4%, rgba(0,140,214,0.16), transparent 40%),
+                var(--bg);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', 'Montserrat', system-ui, sans-serif;
+    min-height: 100vh;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 28px;
+    background: rgba(14, 22, 32, 0.92);
+    border-bottom: 2px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    backdrop-filter: blur(10px);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--green) 0% 50%, var(--blue) 50% 100%);
+    border: 3px solid #111317;
+    box-shadow: 4px 4px 0 #111317;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bangers', sans-serif;
+    font-size: 22px;
+    color: #fff;
+    letter-spacing: 1px;
+  }
+  .brand-title {
+    font-family: 'Bangers', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    line-height: 1.0;
+  }
+  .brand-title span.g { color: #00d968; }
+  .brand-title span.b { color: #36c2ff; }
+  .fm-ribbon {
+    display: flex;
+    height: 8px;
+    width: 140px;
+    border-radius: 99px;
+    overflow: hidden;
+    border: 2px solid #000;
+  }
+  .fm-ribbon .g { flex: 1; background: var(--green); }
+  .fm-ribbon .w { width: 12px; background: #fff; }
+  .fm-ribbon .b { flex: 1; background: var(--blue); }
+
+  .studio {
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 20px 24px 44px;
+    display: grid;
+    grid-template-columns: 450px 1fr;
+    gap: 22px;
+    align-items: start;
+  }
+  @media (max-width: 1080px) {
+    .studio { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    margin-bottom: 16px;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+  }
+  .pill {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(0, 184, 86, 0.16);
+    color: #4ef095;
+    border: 1px solid rgba(0, 184, 86, 0.35);
+  }
+
+  /* Dropzone */
+  .dropzone {
+    border: 2px dashed #34506d;
+    border-radius: 14px;
+    padding: 22px 16px;
+    text-align: center;
+    background: rgba(22, 34, 48, 0.65);
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--green);
+    background: rgba(0, 184, 86, 0.10);
+  }
+  .dropzone-icon { font-size: 28px; margin-bottom: 4px; }
+  .dropzone strong { display: block; font-size: 14px; }
+
+  .sample-row {
+    margin-top: 10px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .thumb-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .thumb-item {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid var(--border);
+    background: #0d131a;
+  }
+  .thumb-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .thumb-idx {
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    background: rgba(0,0,0,0.75);
+    color: var(--yellow);
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .thumb-actions {
+    position: absolute;
+    inset: auto 0 0 0;
+    display: flex;
+    justify-content: space-between;
+    padding: 3px;
+    background: linear-gradient(transparent, rgba(0,0,0,0.85));
+  }
+  .thumb-btn {
+    border: none;
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    width: 22px;
+    height: 20px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .thumb-btn:hover { background: var(--blue); }
+  .thumb-btn.del:hover { background: #e53935; }
+
+  /* Form Inputs */
+  .field { margin-bottom: 10px; }
+  .field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  input[type="text"], select {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    outline: none;
+  }
+  input[type="text"]:focus, select:focus { border-color: var(--blue); }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+  .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; align-items: end; }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 11px;
+    background: var(--panel-2);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .toggle-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--green);
+    cursor: pointer;
+  }
+
+  /* Buttons */
+  .btn {
+    border: none;
+    border-radius: 11px;
+    padding: 11px 16px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.12s ease, opacity 0.15s ease;
+    text-decoration: none;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+  .btn-primary {
+    width: 100%;
+    background: linear-gradient(135deg, var(--green), var(--blue));
+    color: #fff;
+    border: 3px solid #0b0e12;
+    box-shadow: 4px 4px 0 #0b0e12;
+    font-size: 14px;
+    padding: 13px 20px;
+  }
+  .btn-yellow {
+    background: var(--yellow);
+    color: #111317;
+    border: 3px solid #0b0e12;
+    box-shadow: 4px 4px 0 #0b0e12;
+  }
+  .btn-ghost {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1.5px solid var(--border);
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+  .btn-ghost:hover { border-color: var(--blue); }
+
+  /* Preview Monitor */
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #06090e;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 3px solid #111317;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  }
+  .stage-wrap iframe, .stage-wrap video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+  }
+  .stage-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(rgba(255,255,255,0.06) 1.5px, transparent 1.8px),
+      radial-gradient(circle at 50% 45%, rgba(0,184,86,0.18), rgba(0,140,214,0.15) 55%, #070b11 100%);
+    background-size: 18px 18px, 100% 100%;
+  }
+  .stage-emblem {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    background: rgba(17, 26, 36, 0.82);
+    border: 3px solid rgba(255, 255, 255, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  .transport {
+    margin-top: 12px;
+    background: var(--panel-2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .transport input[type="range"] {
+    flex: 1;
+    accent-color: var(--green);
+    cursor: pointer;
+  }
+  .timecode {
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--yellow);
+    min-width: 96px;
+    text-align: right;
+  }
+  .jump-row {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .progress-box {
+    margin-top: 14px;
+    background: var(--panel-2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 15px;
+    display: none;
+  }
+  .progress-box.show { display: block; }
+  .prog-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .prog-track {
+    height: 11px;
+    border-radius: 99px;
+    background: #0b121b;
+    overflow: hidden;
+    border: 1px solid #283a4f;
+  }
+  .prog-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--green), var(--yellow), var(--blue));
+    transition: width 0.25s ease;
+  }
+
+  .export-bar {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: 190px 1fr;
+    gap: 12px;
+    align-items: center;
+  }
+  @media (max-width: 640px) {
+    .export-bar { grid-template-columns: 1fr; }
+  }
+
+  .output-list { display: flex; flex-direction: column; gap: 8px; }
+  .output-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+  }
+  .output-meta { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .hidden { display: none !important; }
+  .toast {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    background: #16283a;
+    border: 2px solid var(--green);
+    color: #fff;
+    padding: 11px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+    z-index: 100;
+    display: none;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-badge">FM</div>
+    <div class="brand-title"><span class="g">COMIC</span> <span class="b">VIDEO</span> GENERATOR</div>
+  </div>
+  <div class="fm-ribbon"><div class="g"></div><div class="w"></div><div class="b"></div></div>
+</header>
+
+<main class="studio">
+  <section>
+    <!-- Upload Photos -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Foto</div>
+        <span class="pill" id="photo-count-pill">0 foto</span>
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <div class="dropzone-icon">📸</div>
+        <strong>Upload Foto</strong>
+        <input type="file" id="photo-input" multiple accept="image/*" class="hidden" />
+      </div>
+
+      <div class="sample-row">
+        <button class="btn btn-ghost hidden" id="btn-use-samples" style="flex:1;">
+          Folder gradu (<span id="sample-cnt">0</span>)
+        </button>
+        <button class="btn btn-ghost hidden" id="btn-clear-photos">Hapus</button>
+      </div>
+
+      <div class="thumb-grid" id="thumb-grid"></div>
+    </div>
+
+    <!-- Title & Subtitle -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Judul &amp; Sub-Title</div>
+        <button class="btn btn-ghost hidden" id="btn-apply-text">Update</button>
+      </div>
+      <div class="row-3">
+        <div class="field">
+          <label>Baris 1</label>
+          <input type="text" id="t-l1" value="THE FUTURE OF" />
+        </div>
+        <div class="field">
+          <label>Brand</label>
+          <input type="text" id="t-l2" value="FAMILYMART" />
+        </div>
+        <div class="field">
+          <label>Banner</label>
+          <input type="text" id="t-l3" value="INDONESIA" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Sub-Title 1</label>
+        <input type="text" id="sub-l1" value="“Kita tidak hanya menjual produk, kita membangun pengalaman." />
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label>Sub-Title 2</label>
+        <input type="text" id="sub-l2" value="Kita tidak hanya bekerja untuk gaji, kita bekerja untuk kebanggaan.”" />
+      </div>
+    </div>
+
+    <!-- Music & Duration -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Musik &amp; Durasi</div>
+      </div>
+
+      <div class="field">
+        <label>Lagu</label>
+        <select id="music-preset"></select>
+      </div>
+      <div class="field">
+        <label>Upload Lagu</label>
+        <input type="file" id="custom-audio" accept="audio/*" style="font-size:12px; color:var(--muted);" />
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label>Video Utama</label>
+          <select id="main-dur">
+            <option value="45">45 detik</option>
+            <option value="60" selected>60 detik</option>
+            <option value="75">75 detik</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Closing Debriefing</label>
+          <select id="close-dur">
+            <option value="0">0 detik</option>
+            <option value="30">30 detik</option>
+            <option value="60" selected>60 detik</option>
+            <option value="90">90 detik</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Volume Closing</label>
+        <select id="duck-db">
+          <option value="-3.3" selected>Lembut (-3.3 dB)</option>
+          <option value="-6.5">Pelan (-6.5 dB)</option>
+          <option value="0">Normal (0 dB)</option>
+        </select>
+      </div>
+
+      <label class="toggle-row">
+        <span>Poles Foto HD</span>
+        <input type="checkbox" id="opt-hd" checked />
+      </label>
+      <label class="toggle-row" style="margin-bottom:14px;">
+        <span>2.5D Parallax</span>
+        <input type="checkbox" id="opt-25d" checked />
+      </label>
+
+      <button class="btn btn-primary" id="btn-prepare">Buat Preview</button>
+    </div>
+  </section>
+
+  <!-- Preview & Export -->
+  <section>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Preview</div>
+        <span class="pill hidden" id="bpm-pill"></span>
+      </div>
+
+      <div class="stage-wrap" id="stage-wrap">
+        <div class="stage-placeholder" id="stage-placeholder">
+          <div class="stage-emblem">▶</div>
+        </div>
+        <iframe id="preview-iframe" class="hidden" title="Live Comic Video Preview"></iframe>
+        <video id="final-video" class="hidden" controls playsinline></video>
+      </div>
+
+      <div class="transport hidden" id="preview-transport">
+        <button class="btn btn-yellow" id="btn-play" style="padding:8px 16px; font-size:13px;">▶ Play</button>
+        <input type="range" id="scrubber" min="0" max="120" step="0.033" value="0" />
+        <div class="timecode" id="timecode">00:00 / 02:00</div>
+      </div>
+
+      <div class="jump-row hidden" id="jump-row">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-ghost" id="jmp-intro">Intro</button>
+          <button class="btn btn-ghost" id="jmp-body">Utama</button>
+          <button class="btn btn-ghost" id="jmp-wall">Wall</button>
+          <button class="btn btn-ghost" id="jmp-close">Closing</button>
+        </div>
+        <button class="btn btn-ghost hidden" id="btn-switch-preview">Live Preview</button>
+      </div>
+
+      <div class="progress-box" id="progress-box">
+        <div class="prog-top">
+          <span id="prog-msg">Memproses...</span>
+          <span id="prog-pct" style="color:var(--yellow);">0%</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+        <div id="prog-sub" style="margin-top:6px; font-size:12px; color:var(--muted);"></div>
+      </div>
+
+      <div class="export-bar hidden" id="export-bar">
+        <select id="export-quality">
+          <option value="high" selected>Full HD (12 Mbps)</option>
+          <option value="compact">Ringan (~25 MB)</option>
+        </select>
+        <button class="btn btn-yellow" id="btn-render" style="width:100%; padding:13px 18px; font-size:14px;">
+          Export MP4
+        </button>
+      </div>
+
+      <div id="download-box" class="hidden" style="margin-top:14px; padding:12px 16px; border-radius:12px; background:rgba(0,184,86,0.14); border:2px solid var(--green); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <div id="download-info" style="font-weight:700; font-size:13px; color:#8ff5ba;"></div>
+        <a id="btn-download" class="btn btn-yellow" download>⬇ Download MP4</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Video Tersimpan</div>
+        <button class="btn btn-ghost" id="btn-refresh-outputs">Refresh</button>
+      </div>
+      <div class="output-list" id="output-list">
+        <div style="color:var(--muted); font-size:13px;">—</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<audio id="preview-audio" preload="auto"></audio>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let uploadedFiles = [];
+let useSampleMode = false;
+let currentJobId = null;
+let currentPlan = null;
+let isPlaying = false;
+let rafId = null;
+let pollTimer = null;
+
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = "none"; }, 3000);
+}
+
+function fmtTime(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  const m = String(Math.floor(sec / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+async function loadPresetsAndHistory() {
+  const res = await fetch("/api/presets");
+  const data = await res.json();
+
+  const sel = $("music-preset");
+  sel.innerHTML = "";
+  (data.presets || []).forEach(p => {
+    const opt = document.createElement("option");
+    opt.value = p.id;
+    opt.textContent = p.name;
+    sel.appendChild(opt);
+  });
+
+  if (data.sample_photo_count > 0) {
+    $("sample-cnt").textContent = data.sample_photo_count;
+    $("btn-use-samples").classList.remove("hidden");
+  }
+
+  renderOutputsList(data.outputs || []);
+}
+
+function renderOutputsList(outputs) {
+  const box = $("output-list");
+  if (!outputs.length) {
+    box.innerHTML = `<div style="color:var(--muted); font-size:13px;">—</div>`;
+    return;
+  }
+  box.innerHTML = outputs.map(o => `
+    <div class="output-item">
+      <div style="min-width:0;">
+        <div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${o.name}</div>
+        <div class="output-meta">${o.size_mb} MB • ${o.mtime}</div>
+      </div>
+      <div style="display:flex; gap:6px; flex-shrink:0;">
+        <button class="btn btn-ghost" onclick="playSavedVideo('${o.url}', '${o.name}')">▶</button>
+        <a class="btn btn-yellow" style="padding:7px 12px; font-size:12px;" href="${o.url}" download="${o.name}">⬇</a>
+      </div>
+    </div>
+  `).join("");
+}
+
+window.playSavedVideo = function(url, name) {
+  stopPreviewPlayback();
+  $("stage-placeholder").classList.add("hidden");
+  $("preview-iframe").classList.add("hidden");
+  $("preview-transport").classList.add("hidden");
+  const vid = $("final-video");
+  vid.src = url;
+  vid.classList.remove("hidden");
+  vid.play();
+  if (currentJobId) $("btn-switch-preview").classList.remove("hidden");
+};
+
+function renderThumbs() {
+  const grid = $("thumb-grid");
+  grid.innerHTML = "";
+  if (useSampleMode) {
+    $("photo-count-pill").textContent = `${$("sample-cnt").textContent} foto (gradu)`;
+    $("btn-clear-photos").classList.remove("hidden");
+    return;
+  }
+  $("photo-count-pill").textContent = `${uploadedFiles.length} foto`;
+  $("btn-clear-photos").classList.toggle("hidden", uploadedFiles.length === 0);
+
+  uploadedFiles.forEach((item, idx) => {
+    const div = document.createElement("div");
+    div.className = "thumb-item";
+    div.innerHTML = `
+      <img src="${item.url}" alt="Foto ${idx+1}" />
+      <span class="thumb-idx">#${idx+1}</span>
+      <div class="thumb-actions">
+        <button class="thumb-btn" onclick="movePhoto(${idx}, -1)">◀</button>
+        <button class="thumb-btn" onclick="movePhoto(${idx}, 1)">▶</button>
+        <button class="thumb-btn del" onclick="removePhoto(${idx})">×</button>
+      </div>
+    `;
+    grid.appendChild(div);
+  });
+}
+
+window.movePhoto = function(idx, delta) {
+  const ni = idx + delta;
+  if (ni < 0 || ni >= uploadedFiles.length) return;
+  const tmp = uploadedFiles[idx];
+  uploadedFiles[idx] = uploadedFiles[ni];
+  uploadedFiles[ni] = tmp;
+  renderThumbs();
+};
+
+window.removePhoto = function(idx) {
+  URL.revokeObjectURL(uploadedFiles[idx].url);
+  uploadedFiles.splice(idx, 1);
+  renderThumbs();
+};
+
+function addFiles(fileList) {
+  const imgs = Array.from(fileList).filter(f => f.type.startsWith("image/"));
+  if (!imgs.length) return;
+  useSampleMode = false;
+  imgs.forEach(file => uploadedFiles.push({ file, url: URL.createObjectURL(file) }));
+  renderThumbs();
+}
+
+const dz = $("dropzone");
+dz.addEventListener("click", () => $("photo-input").click());
+$("photo-input").addEventListener("change", e => { addFiles(e.target.files); e.target.value = ""; });
+dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+dz.addEventListener("drop", e => { e.preventDefault(); dz.classList.remove("dragover"); addFiles(e.dataTransfer.files); });
+
+$("btn-use-samples").addEventListener("click", () => {
+  uploadedFiles.forEach(x => URL.revokeObjectURL(x.url));
+  uploadedFiles = [];
+  useSampleMode = true;
+  renderThumbs();
+});
+
+$("btn-clear-photos").addEventListener("click", () => {
+  uploadedFiles.forEach(x => URL.revokeObjectURL(x.url));
+  uploadedFiles = [];
+  useSampleMode = false;
+  renderThumbs();
+});
+
+function stopPreviewPlayback() {
+  isPlaying = false;
+  cancelAnimationFrame(rafId);
+  $("preview-audio").pause();
+  $("btn-play").textContent = "▶ Play";
+}
+
+function sendSeekToIframe(t) {
+  const ifr = $("preview-iframe");
+  if (ifr.contentWindow) {
+    ifr.contentWindow.postMessage({ type: "seekTime", t }, "*");
+  }
+  $("scrubber").value = t;
+  $("timecode").textContent = `${fmtTime(t)} / ${fmtTime(currentPlan ? currentPlan.total_duration : 0)}`;
+}
+
+function startPreviewLoop() {
+  const aud = $("preview-audio");
+  function tick() {
+    if (!isPlaying) return;
+    const t = aud.currentTime;
+    sendSeekToIframe(t);
+    if (currentPlan && t >= currentPlan.total_duration - 0.05) {
+      stopPreviewPlayback();
+      return;
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+  rafId = requestAnimationFrame(tick);
+}
+
+$("btn-play").addEventListener("click", () => {
+  if (!currentPlan) return;
+  const aud = $("preview-audio");
+  if (isPlaying) {
+    stopPreviewPlayback();
+  } else {
+    if (aud.currentTime >= currentPlan.total_duration - 0.2) aud.currentTime = 0;
+    aud.play();
+    isPlaying = true;
+    $("btn-play").textContent = "⏸ Pause";
+    startPreviewLoop();
+  }
+});
+
+$("scrubber").addEventListener("input", e => {
+  const t = parseFloat(e.target.value);
+  $("preview-audio").currentTime = t;
+  sendSeekToIframe(t);
+});
+
+function jumpTo(t) {
+  if (!currentPlan) return;
+  showLivePreviewMode();
+  $("preview-audio").currentTime = t;
+  sendSeekToIframe(t);
+}
+$("jmp-intro").addEventListener("click", () => jumpTo(4.5));
+$("jmp-body").addEventListener("click", () => jumpTo(currentPlan?.scenes?.[0]?.t_start + 0.8 || 8.5));
+$("jmp-wall").addEventListener("click", () => jumpTo((currentPlan?.wall_start || 51) + 1.0));
+$("jmp-close").addEventListener("click", () => jumpTo((currentPlan?.closing_start || 59) + 2.5));
+
+function showLivePreviewMode() {
+  $("stage-placeholder").classList.add("hidden");
+  $("final-video").pause();
+  $("final-video").classList.add("hidden");
+  $("preview-iframe").classList.remove("hidden");
+  $("preview-transport").classList.remove("hidden");
+  $("btn-switch-preview").classList.add("hidden");
+}
+$("btn-switch-preview").addEventListener("click", showLivePreviewMode);
+
+async function mountLivePreview(jobId) {
+  const res = await fetch(`/api/jobs/${jobId}/plan.json`);
+  currentPlan = await res.json();
+  $("scrubber").max = currentPlan.total_duration;
+  $("timecode").textContent = `00:00 / ${fmtTime(currentPlan.total_duration)}`;
+  $("bpm-pill").textContent = `${currentPlan.beat.bpm.toFixed(1)} BPM • ${currentPlan.scenes.length} Scene`;
+  $("bpm-pill").classList.remove("hidden");
+  $("jmp-close").classList.toggle("hidden", !currentPlan.has_closing_title);
+
+  $("preview-audio").src = currentPlan.audio_url + `?v=${Date.now()}`;
+  const ifr = $("preview-iframe");
+  ifr.src = `/static/comic_engine.html?job=${encodeURIComponent(jobId)}&preview=1&v=${Date.now()}`;
+  showLivePreviewMode();
+  $("jump-row").classList.remove("hidden");
+  $("export-bar").classList.remove("hidden");
+  $("btn-apply-text").classList.remove("hidden");
+}
+
+function collectConfig() {
+  const closeDur = parseInt($("close-dur").value, 10);
+  return {
+    title_line1: $("t-l1").value,
+    title_line2: $("t-l2").value,
+    title_line3: $("t-l3").value,
+    subtitle_line1: $("sub-l1").value,
+    subtitle_line2: $("sub-l2").value,
+    music_preset: $("music-preset").value,
+    main_duration: parseInt($("main-dur").value, 10),
+    closing_duration: closeDur,
+    has_closing_title: closeDur > 0,
+    duck_db: parseFloat($("duck-db").value),
+    enable_hd: $("opt-hd").checked,
+    enable_25d: $("opt-25d").checked,
+    quality: $("export-quality").value,
+  };
+}
+
+function setProgress(pct, msg, sub="") {
+  $("progress-box").classList.add("show");
+  $("prog-fill").style.width = `${pct}%`;
+  $("prog-pct").textContent = `${pct}%`;
+  $("prog-msg").textContent = msg;
+  $("prog-sub").textContent = sub;
+}
+
+function pollJob(jobId, mode) {
+  clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    try {
+      const r = await fetch(`/api/jobs/${jobId}/status`);
+      const st = await r.json();
+      const etaTxt = st.eta_sec > 0 && st.stage === "rendering" ? `Sisa ~${fmtTime(st.eta_sec)}` : "";
+      setProgress(st.percent || 0, st.message || "Memproses...", etaTxt);
+
+      if (st.stage === "error") {
+        clearInterval(pollTimer);
+        $("btn-prepare").disabled = false;
+        $("btn-render").disabled = false;
+        toast("Error: " + (st.error || "Unknown"));
+        return;
+      }
+
+      if (mode === "prepare" && st.stage === "ready_preview") {
+        clearInterval(pollTimer);
+        $("btn-prepare").disabled = false;
+        await mountLivePreview(jobId);
+      }
+
+      if (mode === "render" && st.stage === "done") {
+        clearInterval(pollTimer);
+        $("btn-render").disabled = false;
+        $("btn-prepare").disabled = false;
+        $("download-box").classList.remove("hidden");
+        $("download-info").textContent = `${st.video_name} (${st.video_size_mb} MB)`;
+        $("btn-download").href = st.video_url;
+        $("btn-download").setAttribute("download", st.video_name);
+        window.playSavedVideo(st.video_url, st.video_name);
+        loadPresetsAndHistory();
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }, 900);
+}
+
+$("btn-prepare").addEventListener("click", async () => {
+  if (!useSampleMode && uploadedFiles.length === 0) {
+    toast("Upload foto terlebih dahulu.");
+    return;
+  }
+  stopPreviewPlayback();
+  $("download-box").classList.add("hidden");
+  $("btn-prepare").disabled = true;
+  setProgress(3, "Memproses foto...", "");
+
+  const fd = new FormData();
+  fd.append("config_json", JSON.stringify(collectConfig()));
+  fd.append("use_samples", useSampleMode ? "1" : "0");
+  if (!useSampleMode) {
+    uploadedFiles.forEach(item => fd.append("photos", item.file, item.file.name));
+  }
+  const audFile = $("custom-audio").files[0];
+  if (audFile) fd.append("custom_audio", audFile, audFile.name);
+
+  try {
+    const res = await fetch("/api/prepare", { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Gagal");
+    currentJobId = data.job_id;
+    pollJob(currentJobId, "prepare");
+  } catch (err) {
+    $("btn-prepare").disabled = false;
+    toast("Error: " + err.message);
+  }
+});
+
+$("btn-apply-text").addEventListener("click", async () => {
+  if (!currentJobId) return;
+  const cfg = collectConfig();
+  await fetch(`/api/jobs/${currentJobId}/update-text`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(cfg),
+  });
+  await mountLivePreview(currentJobId);
+  jumpTo(4.5);
+});
+
+$("btn-render").addEventListener("click", async () => {
+  if (!currentJobId) return;
+  stopPreviewPlayback();
+  $("btn-render").disabled = true;
+  $("btn-prepare").disabled = true;
+  $("download-box").classList.add("hidden");
+  setProgress(2, "Merender MP4 Full HD...", "");
+
+  try {
+    const res = await fetch(`/api/jobs/${currentJobId}/render`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ quality: $("export-quality").value }),
+    });
+    if (!res.ok) throw new Error("Gagal memulai render");
+    pollJob(currentJobId, "render");
+  } catch (err) {
+    $("btn-render").disabled = false;
+    $("btn-prepare").disabled = false;
+    toast("Error: " + err.message);
+  }
+});
+
+$("btn-refresh-outputs").addEventListener("click", loadPresetsAndHistory);
+
+loadPresetsAndHistory();
+</script>
+</body>
+</html>
